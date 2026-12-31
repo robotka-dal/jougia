@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AUREN | Crece en comunidad</title>
+<meta name="claude:search" content="Plataforma de comunidad y aprendizaje en español para jóvenes. Permite publicar avances, comentar, seguir cursos con barra de progreso y enviar un formulario de contacto. Diseño azul marino y oro pálido.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Manrope:wght@300&display=swap" rel="stylesheet">
+<style>
+/* ===== Colores y base ===== */
+:root{
+  color-scheme:light;
+  --fondo:#f1ece2; --hondo:#eee8dc; --panel:#e4eee6;
+  --oro:#16ad9e; --blanco:#103c3a; --suave:#345856;
+  /* Textura rugosa generada con SVG (no necesita imágenes externas) */
+  --grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+  box-sizing:border-box; padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(70px + env(safe-area-inset-top,0px))}
+body{font-family:"Bricolage Grotesque",system-ui,sans-serif;background:var(--fondo) var(--grano);color:var(--blanco);line-height:1.6}
+a{color:inherit}
+h1,h2,h3{line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(2.6rem,7vw,5.2rem);font-weight:800;letter-spacing:-.02em}
+h2{color:var(--blanco);font-size:clamp(1.9rem,4vw,3rem);font-weight:800;margin-bottom:1rem}
+h3{font-size:1.3rem;margin-bottom:.5rem}
+p{color:var(--suave);max-width:62ch}
+.caja{width:min(1100px,92%);margin:auto}
+section{padding:5rem 0}
+.oscuro{background:var(--hondo) var(--grano)}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2rem;margin-top:2rem}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:3rem;align-items:start}
+
+/* ===== Navegación ===== */
+header{border-bottom:2px solid var(--oro);position:sticky;top:0;z-index:10;background:var(--hondo);padding-top:env(safe-area-inset-top,0px)}
+nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.8rem 0}
+.logo{display:inline-block;line-height:0}
+.logo img{width:120px;height:auto}
+nav a[aria-current]{color:var(--oro);border-bottom:2px solid var(--oro)}
+/* Cada apartado es una página: solo se muestra el activo */
+.js section[data-vista]:not(.activa){display:none}
+nav div{display:flex;gap:1.2rem;flex-wrap:wrap}
+nav div a{text-decoration:none}
+nav div a:hover{color:var(--oro)}
+
+/* ===== Botones y campos ===== */
+.btn{display:inline-block;background:var(--oro);color:#fff;border:0;border-radius:4px;padding:.8rem 1.5rem;font:600 1rem inherit;font-family:inherit;cursor:pointer;text-decoration:none;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+input,textarea{width:100%;font:inherit;background:var(--hondo);color:var(--blanco);border:1px solid #77928b;border-radius:4px;padding:.7rem;margin-bottom:.8rem}
+:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+
+/* ===== Portada: líneas de luz doradas ===== */
+.hero{padding-bottom:2rem}
+.hero p{font-size:1.2rem;margin:1.5rem 0 2rem}
+.ondas{display:block;width:100%;height:clamp(140px,22vw,250px);margin-top:2rem;fill:none;stroke:#16ad9e;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.ondas path{vector-effect:non-scaling-stroke}
+
+/* ===== Animaciones de texto ===== */
+.palabra{display:inline-block;white-space:nowrap}
+.letra{display:inline-block}
+.js .hero p{animation:suave .6s ease .5s both}
+@keyframes suave{from{opacity:0}}
+@keyframes revelar{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.js .hero .btn{animation:suave .5s ease .75s backwards}
+@keyframes entrar{from{opacity:0;transform:translateY(16px)}}
+.js .ondas{animation:revelar 1.6s cubic-bezier(.22,1,.36,1) .3s both}
+
+/* ===== Tarjetas, publicaciones y cursos ===== */
+.bloque{background:var(--panel);border-radius:6px;padding:1.3rem;margin-bottom:1rem}
+.bloque p{overflow-wrap:anywhere}
+.enlace{background:none;border:0;color:var(--oro);font:inherit;cursor:pointer;margin:.5rem 1rem 0 0}
+progress{-webkit-appearance:none;appearance:none;width:100%;height:10px;border:0;border-radius:9px;overflow:hidden;background:#c7d9d1;margin:.5rem 0}
+progress::-webkit-progress-bar{background:#c7d9d1}
+progress::-webkit-progress-value{background:var(--oro);transition:width .4s}
+progress::-moz-progress-bar{background:var(--oro)}
+label.leccion{display:flex;gap:.6rem;padding:.25rem 0;cursor:pointer}
+label.leccion input{width:auto;margin:0;accent-color:var(--oro)}
+blockquote{border-top:4px solid var(--oro);padding-top:1rem}
+footer{padding:3rem 0;background:var(--hondo)}
+footer .caja{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+footer a{margin-right:1rem}
+
+/* ===== Animación al hacer scroll ===== */
+
+/* ===== Manrope Light en botones y cuadros de texto ===== */
+.btn,.bloque,.bloque *,blockquote,blockquote *{font-family:"Manrope",system-ui,sans-serif;font-weight:300}
+.btn{font-size:1.05rem}
+
+/* ===== Tarjetas interactivas ===== */
+.bloque,blockquote{border:1px solid transparent;border-radius:8px;background:var(--panel);transition:background-color .35s,border-color .35s,box-shadow .35s,transform .35s}
+blockquote{border-top:4px solid var(--oro);padding:1.3rem}
+
+@media (prefers-reduced-motion:reduce){.letra,.js .hero p,.js .hero .btn,.js .ondas{animation:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .aparece{opacity:1;transform:none;transition:none}}
+/* ===== Título de página: mismo aspecto que antes ===== */
+h1.pagina{font-size:clamp(1.9rem,4vw,3rem);color:var(--oro);letter-spacing:normal;margin-bottom:1rem}
+/* ===== Tarjetas: se destaca el cuadro, el título no cambia ===== */
+.bloque,blockquote{position:relative;transition:background-color .25s,border-color .25s,box-shadow .25s,transform .25s}
+.bloque:hover,.bloque:focus-within,blockquote:hover{border-color:#16ad9e40}
+blockquote:hover{border-top-color:var(--oro)}
+/* ===== Acceso y perfil ===== */
+.estrecha{max-width:460px}
+.estrecha label{display:block}
+.estrecha [hidden]{display:none}
+.clave{position:relative}
+.ojo{position:absolute;right:.5rem;top:.45rem;background:none;border:0;color:var(--oro);cursor:pointer}
+.ojo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6}
+.ojo[aria-pressed="true"] .raya{display:none}
+.estrecha label.fila{display:flex;gap:.6rem;align-items:flex-start;margin-bottom:.8rem;cursor:pointer}
+.estrecha .fila input{width:18px;height:18px;margin:.2rem 0 0;flex:none;accent-color:var(--oro)}
+.doc{background:none;border:0;padding:0;font:inherit;color:var(--oro);text-decoration:underline;cursor:pointer}
+dialog{margin:auto;width:min(600px,92%);max-height:80vh;padding:1.5rem;background:var(--panel);color:var(--blanco);border:1px solid var(--oro);border-radius:8px}
+dialog::backdrop{background:#000c}
+dialog p{margin:.7rem 0}
+select{width:100%;font:inherit;background:var(--hondo);color:var(--blanco);border:1px solid #77928b;border-radius:4px;padding:.7rem;margin-bottom:.8rem}
+/* ===== Chat grupal ===== */
+#chat [hidden]{display:none}
+#mensajes{height:340px;overflow-y:auto;background:var(--panel);border-radius:8px;padding:1rem;margin-bottom:.8rem}
+#mensajes p{margin-bottom:.6rem;overflow-wrap:anywhere}
+#mensajes strong{color:var(--oro);margin-right:.4rem}
+.saltar{position:absolute;left:-999px}
+.saltar:focus{left:1rem;top:1rem;z-index:20;background:var(--oro);color:#000;padding:.6rem}
+#menu{display:none;background:none;border:1px solid var(--oro);border-radius:4px;color:var(--oro);font:inherit;padding:.4rem .9rem;cursor:pointer}
+@media (max-width:860px){.js #menu{display:block}.js #enlaces{display:none;width:100%;flex-direction:column;gap:.2rem}.js #enlaces.abierto{display:flex}#enlaces a{padding:.5rem 0}}
+.meta{font-size:.85rem;opacity:.75}
+.leccion small{display:block;opacity:.75}
+input.trampa{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
+.btn:disabled{opacity:.6;cursor:wait}
+/* ===== Accesibilidad: áreas táctiles de 44 px y foco visible ===== */
+.btn,input:not([type=checkbox]):not(.trampa),select,#menu,.enlace{min-height:44px}
+.btn,.doc,.enlace,nav div a,.logo{display:inline-flex;align-items:center;justify-content:center}
+nav div a,.logo,.doc{min-height:44px;min-width:44px}
+.ojo{top:50%;margin-top:-28px;width:44px;height:44px;right:.2rem}
+.leccion,.estrecha label.fila{min-height:44px}
+.estrecha .fila{align-items:center}
+.campo{display:block}
+:is(a,button,input,textarea,select,summary):focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+.btn.secundario{background:transparent;color:var(--oro);border:1px solid var(--oro)}
+.acciones{display:flex;flex-wrap:wrap;gap:.8rem}
+/* ===== Social y portada ===== */
+.pasos{margin:1.2rem 0 1.8rem 1.2rem;color:var(--suave);max-width:62ch}
+.pasos li{margin-bottom:.4rem}
+@media (min-width:900px){.hero .ondas{height:360px;margin-top:-8rem;pointer-events:none}}
+/* ===== Microinteracciones e indicadores ===== */
+.por-entrar{opacity:0}
+.por-entrar:focus-within{opacity:1}
+.btn{transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,filter .2s,background-color .2s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 4px 14px #16ad9e33}
+.btn:active{transform:scale(.98);box-shadow:none}
+.btn.secundario:hover{background:#16ad9e14}
+/* subrayado que crece: navegación y enlaces de texto */
+nav div a,nav a[aria-current],.enlace{border-bottom:0;background-image:linear-gradient(var(--oro),var(--oro));background-repeat:no-repeat;background-position:50% calc(100% - 7px);background-size:0 2px;transition:background-size .25s ease,color .2s}
+nav div a:hover,.enlace:hover,.enlace:focus-visible{background-size:100% 2px}
+nav a[aria-current]{background-size:100% 2px}
+/* tarjetas: línea dorada que se dibuja, sin elevarse (no son botones) */
+.bloque,blockquote{position:relative;overflow:hidden}
+.bloque::before,blockquote::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--oro);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.bloque:hover::before,.bloque:focus-within::before,blockquote:hover::before{transform:scaleX(1)}
+input,textarea,select{transition:border-color .2s}
+input:hover,textarea:hover,select:hover{border-color:#517b73}
+input:focus,textarea:focus,select:focus{border-color:var(--oro)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:#16ad9e;transform:scaleX(var(--avance,0));transform-origin:left}
+/* ===== Acabado final ===== */
+/* corrige campos de registro que se veían en «Iniciar sesión» */
+.estrecha [hidden]{display:none!important}
+/* ritmo vertical */
+section{padding-block:clamp(3.5rem,7vw,5rem)}
+.hero{padding-bottom:2rem}
+h2,h1.pagina{margin-bottom:.75rem}
+footer{padding-block:2rem}
+footer .caja{align-items:center}
+/* jerarquía: en Noticias, el segundo bloque es un subtítulo */
+#compartir{margin-top:2rem;padding-top:2.5rem;border-top:1px solid #103c3a1f}
+#compartir h2{font-size:clamp(1.5rem,2.5vw,2rem);color:var(--blanco)}
+/* botones de una misma altura y proporción */
+.btn{min-height:48px;padding:.7rem 1.4rem;line-height:1.2;border-radius:6px}
+.btn:hover{box-shadow:none}
+.acciones .enlace,p>.enlace{margin:0;padding:0}
+/* bordes y contraste */
+header{border-bottom:1px solid #16ad9e59}
+header::after{bottom:-1px;height:1px;background:var(--oro)}
+input,textarea,select{border-radius:6px}
+::placeholder{color:#52716a;opacity:1}
+.meta,.leccion small{opacity:1;color:#52716a}
+/* casillas alineadas con la primera línea */
+.leccion{align-items:flex-start;padding:.55rem 0}
+.leccion input[type=checkbox]{width:18px;height:18px;flex:none;margin-top:.3rem}
+.estrecha label.fila{margin-bottom:.25rem}
+@media (max-width:560px){.acciones{flex-direction:column;align-items:stretch}.acciones .enlace{align-self:flex-start}form .btn{width:100%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.por-entrar{opacity:1}.btn:hover,.btn:active{transform:none}}
+/* ===== Descargar jougIA ===== */
+#listaDescargas .bloque{display:flex;flex-direction:column;gap:.8rem;margin:0}
+#listaDescargas .btn{margin-top:auto;align-self:stretch}
+.btn[aria-disabled="true"]{background:transparent;color:#52716a;border:1px solid #77928b;cursor:default;transform:none;filter:none}
+/* Franja de marca compartida por todos los apartados */
+footer{
+  position:relative;
+  overflow:hidden;
+  padding:1.5rem 0;
+  color:#f1ece2;
+  background:linear-gradient(110deg,#103c3a 0%,#155451 58%,#167d73 100%);
+  border-top:3px solid #16ad9e;
+  border-bottom:3px solid #16ad9e;
+}
+footer .caja{position:relative;z-index:1;align-items:center;min-height:54px}
+footer .logo img{filter:brightness(0) invert(1)}
+footer p{color:#f1ece2;margin:0;font-size:.95rem;letter-spacing:.06em}
+</style>
+</head>
+<body>
+
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<header>
+  <nav class="caja">
+    <a class="logo" href="#inicio"><img alt="AUREN"></a>
+    <button type="button" id="menu" aria-expanded="false" aria-controls="enlaces">Menú</button><div id="enlaces"><a href="#inicio">Inicio</a><a href="#social">Social</a><a href="#habilidades">Habilidades</a><a href="#noticias">Noticias</a><a href="#descargar">Descargar jougIA</a><a href="#acceso" id="navCuenta">Iniciar sesión</a></div>
+  </nav>
+</header>
+
+<main id="principal" tabindex="-1">
+<!-- 1. HERO -->
+<section class="hero" data-vista="inicio">
+  <div class="caja">
+    <h1>Tu mejor versión se construye paso a paso</h1>
+    <p>Aprende habilidades nuevas, comparte tus avances y crece junto a jóvenes que hablan tu idioma.</p>
+    <div class="acciones"><a class="btn" href="#registro">Quiero unirme a AUREN</a><a class="btn secundario" href="#habilidades">Explorar habilidades</a></div>
+  </div>
+  <svg class="ondas" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true"><path d="M0 190 C200 215 330 60 560 120 S900 175 1200 45" stroke-width="2.5" opacity="1.00"/><path d="M0 181 C200 211 330 74 560 123 S900 153 1200 56" stroke-width="1" opacity="0.87"/><path d="M0 172 C200 207 330 88 560 126 S900 131 1200 67" stroke-width="1" opacity="0.74"/><path d="M0 163 C200 203 330 102 560 129 S900 109 1200 78" stroke-width="1" opacity="0.61"/><path d="M0 154 C200 199 330 116 560 132 S900 87 1200 89" stroke-width="1" opacity="0.48"/><path d="M0 145 C200 195 330 130 560 135 S900 65 1200 100" stroke-width="1" opacity="0.35"/><path d="M0 136 C200 191 330 144 560 138 S900 43 1200 111" stroke-width="1" opacity="0.22"/></svg>
+</section>
+
+<!-- COMUNIDAD -->
+<section data-vista="social">
+  <div class="caja" id="chat">
+    <h1 class="pagina">Chat de la comunidad</h1>
+    <p>Un espacio para jóvenes que quieren aprender, comunicarse mejor y conectar con personas con sus mismas metas.</p>
+    <ul class="pasos">
+      <li><strong>Conversar:</strong> con tu cuenta podrás escribir en el chat grupal.</li>
+      <li><strong>Guardar tu recorrido:</strong> tu perfil reúne tus logros y habilidades.</li>
+      <li><strong>Participar:</strong> crea tu cuenta, confirma tu correo y entra al chat.</li>
+    </ul>
+    <p>Sé respetuoso y no compartas datos personales.</p><br>
+    <div id="chatCerrado" class="acciones"><a class="btn" href="#registro">Crear mi cuenta</a><a class="btn secundario" href="#acceso">Ya tengo cuenta</a></div>
+    <p style="margin-top:1rem"><a class="enlace" href="#compartir">Compartir mi avance →</a></p>
+    <div id="chatAbierto" hidden>
+      <div id="mensajes" role="log" aria-label="Mensajes del chat"></div>
+      <form id="formChat"><label class="campo">Mensaje<input id="mensaje" maxlength="500" autocomplete="off" placeholder="Escribe un mensaje" required></label><button class="btn">Enviar</button></form>
+      <p id="chatAviso" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- CURSOS (gestión de aprendizaje) -->
+<section data-vista="habilidades">
+  <div class="caja aparece">
+    <h1 class="pagina">Aprende una habilidad nueva</h1>
+    <p>Marca cada lección al completarla.</p>
+    <div class="tres" id="listaCursos"></div>
+  </div>
+</section>
+
+<!-- 3. SOBRE NOSOTROS -->
+<section data-vista="inicio">
+  <div class="caja dos aparece">
+    <h2>Somos AUREN</h2>
+    <div>
+      <p>Somos un grupo de emprendedores convencidos de que todos podemos mejorar cuando tenemos guía, práctica y buena compañía.</p><br>
+      <p>Creamos este espacio para jóvenes de habla hispana que quieren dar el siguiente paso, sin juicios y a su propio ritmo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. TESTIMONIOS: reemplazar con testimonios reales y con permiso de cada persona -->
+<section class="oscuro" data-vista="inicio" hidden>
+  <div class="caja aparece">
+    <h2>Historias de la comunidad</h2>
+    <p>Todavía no hay historias publicadas. Las primeras aparecerán aquí, con permiso de sus autores.</p><br><a class="btn" href="#contacto">Cuéntanos la tuya</a>
+  </div>
+</section>
+
+<!-- 5. CONTACTO -->
+<section id="contacto" data-vista="inicio">
+  <div class="caja dos aparece">
+    <div><h2>Da el primer paso</h2><p>Cuéntanos qué quieres mejorar.</p></div>
+    <form id="formContacto">
+      <input class="trampa" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="campo">Nombre<input name="nombre" maxlength="60" required></label>
+      <label class="campo">Correo electrónico<input name="email" type="email" required></label>
+      <label class="campo">¿Qué quieres mejorar?<textarea name="mensaje" maxlength="1000" rows="4" placeholder="Quiero mejorar en…" required></textarea></label>
+      <button class="btn">Enviar mensaje</button>
+      <p id="estado" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<!-- DESCARGAR JOUGIA -->
+<section data-vista="descargar">
+  <div class="caja">
+    <h1 class="pagina">Descargar jougIA</h1>
+    <p>jougIA es nuestra app para aprender inteligencia artificial y emprender en comunidad. Entras con la misma cuenta que usas en AUREN: tu correo y tu contraseña.</p>
+    <div class="tres" id="listaDescargas">
+      <div class="bloque"><h3>Computadora</h3><p>Instalador para Windows (.exe).</p><a class="btn" data-descarga="windows">Descargar para Windows</a></div>
+      <div class="bloque"><h3>Celular</h3><p>Instalador para Android (.apk).</p><a class="btn" data-descarga="android">Descargar para Android</a></div>
+      <div class="bloque"><h3>Versión web</h3><p>Ábrela y elige «Instalar app» en el menú del navegador. En iPhone: Compartir y luego «Añadir a inicio».</p><a class="btn" data-descarga="web">Abrir e instalar jougIA</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- INICIAR SESIÓN / REGISTRO -->
+<section data-vista="acceso">
+ <div class="caja estrecha">
+  <h1 class="pagina" id="tituloAcceso">Iniciar sesión</h1>
+  <form id="formAcceso">
+<label data-m="registro">Nombre<input name="nombre" minlength="2" maxlength="40" autocomplete="name" required></label>
+<label data-m="registro">Apodo<input name="apodo" minlength="3" maxlength="20" autocomplete="nickname" autocapitalize="none" required></label>
+<label data-m="login registro recuperar">Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
+<label data-m="login registro nueva">Contraseña<span class="clave" style="display:block"><input name="clave" placeholder="Mínimo 8 caracteres" type="password" minlength="8" required><button type="button" class="ojo" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="raya" d="M4 4l16 16"/></svg></button></span></label>
+<label data-m="registro nueva">Confirmar contraseña<span class="clave" style="display:block"><input name="clave2" type="password" minlength="8" required><button type="button" class="ojo" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="raya" d="M4 4l16 16"/></svg></button></span></label>
+<label class="fila" data-m="login"><input type="checkbox" name="recordar"><span>Recordarme</span></label>
+<label class="fila" data-m="registro"><input type="checkbox" name="terminos" required><span>Acepto los <button type="button" class="doc" data-doc="docTerminos">términos y condiciones</button></span></label>
+<label class="fila" data-m="registro"><input type="checkbox" name="privacidad" required><span>Acepto la <button type="button" class="doc" data-doc="docPrivacidad">política de privacidad</button></span></label>
+<button class="btn" id="enviar">Iniciar sesión</button>
+<p id="aviso" role="alert"></p>
+<button type="button" class="enlace" data-m="login" data-ir="registro">Crear una cuenta</button>
+<button type="button" class="enlace" data-m="login" data-ir="recuperar">¿Olvidaste tu contraseña?</button>
+<button type="button" class="enlace" data-m="registro recuperar" data-ir="login">Ya tengo cuenta</button>
+  </form>
+ </div>
+</section>
+
+<!-- PERFIL PERSONAL -->
+<section data-vista="perfil">
+ <div class="caja estrecha">
+  <h1 class="pagina">Mi perfil</h1>
+  <h3 id="pNombre"></h3><p id="pApodo"></p><br>
+  <form id="formInfo"><label class="campo">Nombre<input id="pNombreEditar" maxlength="40" required></label><label>Mi historia<textarea id="pInfo" rows="3" maxlength="1000"></textarea></label><button class="btn">Guardar</button></form><br>
+  <form id="formRegistro"><label class="campo">Tipo<select id="rTipo"><option value="logro">Logro</option><option value="actividad">Habilidad o actividad</option></select></label><label class="campo">Descripción<input id="rTexto" maxlength="500" placeholder="Describe tu logro o actividad" required></label><button class="btn">Añadir a mi perfil</button></form>
+  <p id="pAviso" role="status"></p>
+  <h3>Mis logros</h3><div id="pLogros"></div>
+  <h3>Mis habilidades y actividades</h3><div id="pActividades"></div>
+  <button type="button" class="enlace" id="cambiarClave">Cambiar contraseña</button>
+  <button type="button" class="enlace" id="salir">Cerrar sesión</button>
+ </div>
+</section>
+
+<dialog id="docTerminos"><h3>Términos y condiciones (borrador)</h3><p>AUREN es un espacio de aprendizaje y comunidad. Publica con respeto y no compartas contenido ofensivo ni datos de otras personas.</p><p>Tu cuenta de AUREN es la misma que usas en la app jougIA, y estas reglas valen en ambas.</p><p>AUREN puede retirar contenido o cuentas que incumplan estas reglas.</p><p>[Completar: responsable, edad mínima, contacto y ley aplicable.]</p><form method="dialog"><button class="btn">Cerrar</button></form></dialog>
+<dialog id="docPrivacidad"><h3>Política de privacidad (borrador)</h3><p>AUREN y jougIA usan la misma cuenta. Las cuentas y los datos se gestionan con Firebase, un servicio de Google (Firebase Authentication y Cloud Firestore).</p><p>Guardamos tu correo, nombre, apodo, foto y lo que añadas a tu perfil, tus logros y los mensajes que escribas. En jougIA también tus seguidores, amistades y mensajes privados. Si usas el formulario de contacto, guardamos tu nombre, correo y mensaje.</p><p>Las personas registradas y con correo confirmado pueden ver tu perfil y tus mensajes del chat grupal. Tus logros solo los ves tú. Los administradores del proyecto pueden acceder a los datos guardados.</p><p>El avance de los cursos y las publicaciones de «Comparte tu avance» se guardan en este navegador; si has iniciado sesión, cada avance publicado se añade también a tus logros.</p><p>Puedes pedir que se corrijan o eliminen tus datos.</p><p>[Completar: responsable, correo de contacto, plazos y permisos para menores.]</p><form method="dialog"><button class="btn">Cerrar</button></form></dialog>
+
+<!-- PÁGINA DE NOTICIAS: reemplazar los ejemplos -->
+<section data-vista="noticias">
+  <div class="caja">
+    <h1 class="pagina">Noticias de AUREN</h1>
+    <p hidden>Aún no hay noticias. Pronto anunciaremos aquí cursos y encuentros.</p>
+  </div>
+  <div id="compartir" style="margin-top:1rem" class="caja dos aparece">
+    <div>
+      <h2>Comparte tu avance</h2>
+      <p>Queremos conocer tu proceso</p><p class="meta">Por ahora, estos avances solo se ven en este navegador.</p><br>
+      <form id="formPost">
+        <label class="campo">Tu nombre o apodo<input id="autor" placeholder="Tu nombre o apodo" maxlength="40" required></label>
+        <label class="campo">Tu avance<textarea id="texto" rows="3" placeholder="Hoy logré…" maxlength="500" required></textarea></label>
+        <button class="btn">Publicar avance</button>
+      </form>
+    </div>
+    <div id="muro" aria-live="polite"></div>
+  </div>
+  </section>
+</main>
+
+<!-- 6. FOOTER: cambiar por los enlaces reales -->
+<footer>
+  <div class="caja">
+    <span class="logo"><img alt="AUREN"></span>
+    <div hidden><!-- añadir aquí los enlaces reales a redes --></div>
+    <p>© <span id="anio"></span> AUREN</p>
+  </div>
+</footer>
+
+<script>
+const LOGO = "data:image/png;base64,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";
+document.querySelectorAll(".logo img").forEach(i => i.src = LOGO);
+
+const $ = id => document.getElementById(id);
+/* Almacenamiento local: los datos quedan solo en este navegador */
+const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+/* Crea elementos usando textContent para evitar inyección de código */
+function crear(tag, texto, clase) {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;
+  if (clase) e.className = clase;
+  return e;
+}
+
+/* ===== Comunidad ===== */
+let posts = leer("auren-posts", []).filter(p => p.autor !== "Equipo AUREN");
+/* Botón que pide una segunda pulsación antes de borrar */
+function botonBorrar(accion) {
+  const b = crear("button", "Eliminar", "enlace");
+  b.type = "button";
+  b.onclick = () => { if (b.dataset.ok) return accion(); b.dataset.ok = "1"; b.textContent = "Pulsa otra vez para eliminar"; setTimeout(() => { delete b.dataset.ok; b.textContent = "Eliminar"; }, 3000); };
+  return b;
+}
+function pintarMuro() {
+  if (!posts.length) return $("muro").replaceChildren(crear("p", "Escribe tu primer avance y aparecerá aquí."));
+  $("muro").replaceChildren(...posts.map(p => {
+    const caja = crear("article", "", "bloque");
+    const like = crear("button", p.likes ? "Apoyado ✓" : "Apoyar", "enlace");
+    like.setAttribute("aria-pressed", !!p.likes);
+    like.onclick = () => { p.likes = p.likes ? 0 : 1; actualizar(); };
+    const form = crear("form"), campo = crear("input");
+    campo.placeholder = "Comenta y pulsa Enter"; campo.maxLength = 300; campo.required = true;
+    
+    const etiqueta = crear("label", "Tu comentario", "campo");
+    etiqueta.append(campo);
+    form.append(etiqueta);
+    form.onsubmit = e => { e.preventDefault(); if (campo.value.trim()) { p.respuestas.push(campo.value.trim()); actualizar(); } };
+    caja.append(crear("h3", p.autor), crear("p", p.fecha ? new Date(p.fecha).toLocaleDateString("es", { day: "numeric", month: "long" }) : "", "meta"),
+      crear("p", p.texto), like, botonBorrar(() => { posts = posts.filter(x => x !== p); actualizar(); }),
+      ...p.respuestas.map(r => crear("p", "↳ " + r)), form);
+    return caja;
+  }));
+}
+function actualizar() { guardar("auren-posts", posts); pintarMuro(); }
+$("formPost").onsubmit = e => {
+  e.preventDefault();
+  posts.unshift({ autor: $("autor").value, texto: $("texto").value, likes: 0, respuestas: [], fecha: Date.now() });
+  guardarRegistro("logro", $("texto").value);
+  $("texto").value = "";
+  actualizar();
+};
+pintarMuro();
+
+/* ===== Cursos: edita títulos y lecciones aquí ===== */
+const cursos = [
+  ["Hábitos que duran", ["Elige un solo hábito", "Define cuándo y dónde", "Registra 7 días"]],
+  ["Hablar en público", ["Ordena tu idea", "Grábate 1 minuto", "Practica ante alguien"]],
+  ["Organiza tu tiempo", ["Anota tu semana", "Elige 3 prioridades", "Revisa el viernes"]]
+];
+const GUIAS = [
+  ["Uno pequeño, que puedas hacer en 2 minutos.", "Únelo a algo que ya haces: «después de desayunar…».", "Marca cada día. Si fallas uno, retoma al siguiente."],
+  ["Escribe tu mensaje principal en una sola frase.", "Escúchate y elige una sola cosa que mejorar.", "Pide a esa persona que te diga qué entendió."],
+  ["Apunta en qué se va cada día, sin juzgar.", "Elige las que más te acercan a tu meta.", "Mira qué cumpliste y ajusta la semana siguiente."]
+];
+const hechas = leer("auren-cursos", {});
+cursos.forEach(([titulo, lecciones], i) => {
+  const caja = crear("div", "", "bloque");
+  const barra = crear("progress");
+  const avance = crear("p");
+  barra.max = lecciones.length;
+  barra.setAttribute("aria-label", "Progreso de " + titulo);
+  const refrescar = () => {
+    const n = lecciones.filter((_, j) => hechas[i + "-" + j]).length;
+    barra.value = n;
+    avance.textContent = n === lecciones.length ? "¡Curso completado!" : `${n} de ${lecciones.length} lecciones`;
+  };
+  caja.append(crear("h3", titulo), barra, avance);
+  lecciones.forEach((nombre, j) => {
+    const etiqueta = crear("label", "", "leccion");
+    const check = crear("input");
+    check.type = "checkbox";
+    check.checked = !!hechas[i + "-" + j];
+    check.onchange = () => { hechas[i + "-" + j] = check.checked; guardar("auren-cursos", hechas); refrescar(); };
+    const texto = crear("span", nombre);
+    texto.append(crear("small", GUIAS[i][j]));
+    etiqueta.append(check, texto);
+    caja.append(etiqueta);
+  });
+  refrescar();
+  $("listaCursos").append(caja);
+});
+
+/* ===== Formulario de contacto ===== */
+$("formContacto").onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, estado = $("estado"), boton = form.querySelector("button");
+  const d = Object.fromEntries(new FormData(form));
+  if (d.web) return; // campo trampa contra robots
+  if (!F) return estado.textContent = "No hay conexión con el servicio. Tu mensaje no se ha enviado.";
+  boton.disabled = true; estado.textContent = "Enviando…";
+  try {
+    await F.addDoc(F.collection(db, "contactos"), { nombre: d.nombre, email: d.email, mensaje: d.mensaje, creado: F.serverTimestamp() });
+    form.reset(); estado.textContent = "Mensaje enviado. Gracias por escribirnos.";
+  } catch (err) { console.error(err); estado.textContent = "No se pudo enviar. Tu texto sigue aquí; inténtalo de nuevo."; }
+  finally { boton.disabled = false; }
+};
+
+/* ===== Menú móvil, año y ventanas ===== */
+const cerrarMenu = () => { $("enlaces").classList.remove("abierto"); $("menu").setAttribute("aria-expanded", "false"); };
+$("menu").onclick = () => $("menu").setAttribute("aria-expanded", $("enlaces").classList.toggle("abierto"));
+$("enlaces").addEventListener("click", e => { if (e.target.closest("a")) cerrarMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarMenu(); });
+document.querySelector(".saltar").onclick = e => { e.preventDefault(); $("principal").focus(); };
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
+$("anio").textContent = new Date().getFullYear();
+
+/* ===== Animaciones: se reinician en cada entrada a un apartado ===== */
+const movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
+/* Divide cada título en letras (sin partir palabras) */
+function dividir(t) {
+  const frase = t.textContent.trim();
+  t.setAttribute("aria-label", frase);
+  t.replaceChildren(...frase.split(" ").flatMap(p => {
+    const g = crear("span", "", "palabra");
+    g.setAttribute("aria-hidden", "true");
+    g.append(...[...p].map(c => crear("span", c, "letra")));
+    return [g, " "];
+  }));
+}
+document.querySelectorAll("section h1, section h2").forEach(dividir);
+const CURVA = "cubic-bezier(.22,1,.36,1)"; // frenado suave, sin rebote
+const entrada = (el, y, ms, delay) => el.animate(
+  [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "translateY(0)" }],
+  { duration: ms, delay, easing: CURVA, fill: "backwards" });
+let turno = 0; // escalona lo que aparece a la vez
+const observador = "IntersectionObserver" in window && new IntersectionObserver(lista => {
+  turno = 0;
+  lista.forEach(x => {
+    if (!x.isIntersecting) return;
+    const el = x.target;
+    observador.unobserve(el);
+    el.classList.remove("por-entrar");
+    if (el.matches("h1, h2")) {
+      const letras = el.querySelectorAll(".letra"), paso = Math.min(22, 450 / letras.length);
+      letras.forEach((l, i) => entrada(l, 10, 450, i * paso));
+    } else entrada(el, 12, 500, Math.min(turno++, 5) * 70);
+  });
+}, { threshold: 0.1 });
+function animar(vista) {
+  if (!observador) return;
+  observador.disconnect();
+  document.querySelectorAll(".por-entrar").forEach(el => el.classList.remove("por-entrar"));
+  if (movimientoReducido.matches) return;
+  const activas = document.querySelectorAll(`section[data-vista="${vista}"]`);
+  activas.forEach(sec => {
+    sec.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease-out" }); // transición entre apartados
+    sec.querySelectorAll("h1, h2, .bloque, blockquote, .pasos li, .acciones, p:not(.bloque p, form p, .hero p, .acciones p), form:not(.bloque form)").forEach(el => {
+      if (el.closest(".hero") && !el.matches("h1")) return;
+      el.classList.add("por-entrar"); // oculto hasta que llegue a la pantalla
+      observador.observe(el);
+    });
+  });
+}
+
+/* Línea de avance de lectura bajo el menú */
+const marcarAvance = () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.querySelector("header").style.setProperty("--avance", max > 0 ? scrollY / max : 0);
+};
+addEventListener("scroll", marcarAvance, { passive: true });
+addEventListener("resize", marcarAvance);
+
+/* ===== Cuentas con Firebase (mismo proyecto que jougIA) ===== */
+const FIREBASE = {
+  apiKey: "AIzaSyBtcyIHP71qKS_DLq4vW023NyvWzQ68VVA",
+  authDomain: "jougia.firebaseapp.com",
+  projectId: "jougia",
+  storageBucket: "jougia.firebasestorage.app",
+  messagingSenderId: "145114156378",
+  appId: "1:145114156378:web:ab00b134187e2555573763"
+};
+const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
+let F = null, auth = null, db = null, usuario = null, perfil = null, modo = "login", vistaActual = "";
+const fa = $("formAcceso"), aviso = t => $("aviso").textContent = t;
+const SIN_SERVICIO = "No se pudo conectar con el servicio de cuentas. Revisa tu internet y recarga la página.";
+const APODO = /^[a-z0-9_.]{3,20}$/;
+/* Enlaces de los correos de Firebase (confirmar cuenta / cambiar contraseña) */
+const parametros = new URLSearchParams(location.search);
+let accion = parametros.get("mode");
+const codigo = parametros.get("oobCode");
+
+function mostrarPagina() {
+  const hash = location.hash.slice(1);
+  let vista = ["social", "habilidades", "noticias", "descargar", "acceso", "perfil"].includes(hash) ? hash : "inicio";
+  if (hash === "registro") vista = "acceso";
+  if (hash === "compartir") vista = "noticias";
+  if (vista === "perfil" && !usuario) vista = "acceso";
+  if (vista === "acceso" && usuario && modo !== "nueva") vista = "perfil";
+  document.querySelectorAll("section[data-vista]").forEach(x => x.classList.toggle("activa", x.dataset.vista === vista));
+  const actual = "#" + (vista === "perfil" ? "acceso" : vista);
+  document.querySelectorAll("nav div a").forEach(a => a.hash === actual ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (hash === "contacto" || hash === "compartir") $(hash).scrollIntoView();
+  else window.scrollTo({ top: 0, behavior: "instant" });
+  if (vista !== vistaActual) { vistaActual = vista; animar(vista); }
+  requestAnimationFrame(marcarAvance);
+}
+
+function cambiarModo(m) {
+  modo = m; aviso(""); fa.reset();
+  fa.querySelectorAll("[data-m]").forEach(el => {
+    el.hidden = !el.dataset.m.split(" ").includes(m);
+    el.querySelectorAll("input").forEach(i => i.disabled = el.hidden);
+  });
+  /* El mínimo de 8 solo aplica a contraseñas nuevas: jougIA ya admitía 6 */
+  const clave = fa.elements.clave;
+  if (m === "login") { clave.removeAttribute("minlength"); clave.placeholder = ""; }
+  else { clave.setAttribute("minlength", "8"); clave.placeholder = "Mínimo 8 caracteres"; }
+  const t = { login: "Iniciar sesión", registro: "Crear cuenta", recuperar: "Recuperar contraseña", nueva: "Nueva contraseña" }[m];
+  const h = $("tituloAcceso");
+  h.textContent = t; dividir(h);
+  $("enviar").textContent = t;
+}
+fa.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => cambiarModo(b.dataset.ir));
+document.querySelectorAll(".ojo").forEach(b => b.onclick = () => {
+  const campo = b.previousElementSibling, ver = campo.type === "password";
+  campo.type = ver ? "text" : "password";
+  b.setAttribute("aria-pressed", ver);
+  b.setAttribute("aria-label", ver ? "Ocultar contraseña" : "Mostrar contraseña");
+});
+document.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => $(b.dataset.doc).showModal());
+
+const ERRORES = {
+  "auth/invalid-credential": "Correo o contraseña incorrectos.",
+  "auth/user-not-found": "Correo o contraseña incorrectos.",
+  "auth/wrong-password": "Correo o contraseña incorrectos.",
+  "auth/email-already-in-use": "Ese correo ya tiene una cuenta.",
+  "auth/invalid-email": "El correo no es válido.",
+  "auth/weak-password": "La contraseña es demasiado débil.",
+  "auth/password-does-not-meet-requirements": "La contraseña no cumple los requisitos.",
+  "auth/too-many-requests": "Demasiados intentos. Espera unos minutos.",
+  "auth/network-request-failed": "No hay conexión. Revisa tu internet.",
+  "auth/expired-action-code": "El enlace ya venció. Pide uno nuevo.",
+  "auth/invalid-action-code": "El enlace no es válido o ya se usó.",
+  "permission-denied": "Sin permiso. Falta publicar las reglas nuevas de Firestore."
+};
+const textoError = e => ERRORES[e.code] || "No se pudo completar. Inténtalo de nuevo.";
+
+/* Límite de 5 intentos (15 min) en este navegador; Firebase aplica además el suyo */
+const claveIntentos = email => "auren-intentos-" + email.trim().toLowerCase();
+
+/* ¿Está libre el apodo? Devuelve null si pertenece a otra persona */
+async function apodoDisponible(nombre, uid) {
+  const ref = F.doc(db, "usernames", nombre);
+  try {
+    const s = await F.getDoc(ref);
+    return !s.exists() || s.data().uid === uid ? { ref, datos: s.exists() ? s.data() : null } : null;
+  } catch (e) {
+    if (e.code === "permission-denied") return null; // apodo antiguo de otra persona
+    throw e;
+  }
+}
+
+async function registrar(d) {
+  const apodo = d.apodo.trim().toLowerCase();
+  if (!APODO.test(apodo)) return aviso("Apodo: de 3 a 20 letras sin tildes ni ñ, números, puntos o guiones bajos.");
+  if (!await apodoDisponible(apodo)) return aviso("Ese apodo ya está en uso.");
+  const { user } = await F.createUserWithEmailAndPassword(auth, d.email, d.clave);
+  try {
+    await F.setDoc(F.doc(db, "usernames", apodo), { uid: user.uid });
+    await F.updateProfile(user, { displayName: apodo }); // jougIA usa esto como nombre de usuario
+  } catch (e) { console.error(e); } // si falla, se pedirá otro apodo al entrar
+  /* Las reglas no dejan guardar el perfil sin verificar: el nombre espera aquí */
+  guardar("auren-nombre-" + user.uid, d.nombre.trim());
+  await F.sendEmailVerification(user);
+  await F.signOut(auth);
+  cambiarModo("login");
+  aviso("Te enviamos un enlace a tu correo. Confírmalo y luego inicia sesión.");
+}
+
+async function entrar(d) {
+  const k = claveIntentos(d.email);
+  let intentos = leer(k, { n: 0, hasta: 0 });
+  if (intentos.hasta > Date.now()) return aviso("Superaste los 5 intentos. Espera 15 minutos.");
+  if (intentos.n >= 5) intentos = { n: 0, hasta: 0 };
+  await F.setPersistence(auth, d.recordar ? F.indexedDBLocalPersistence : F.browserSessionPersistence);
+  try {
+    const { user } = await F.signInWithEmailAndPassword(auth, d.email, d.clave);
+    guardar(k, { n: 0, hasta: 0 });
+    if (!user.emailVerified) {
+      await F.sendEmailVerification(user).catch(() => {});
+      await F.signOut(auth);
+      aviso("Confirma tu correo con el enlace que te enviamos. Revisa también spam.");
+    }
+  } catch (e) {
+    if (!["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(e.code)) throw e;
+    intentos.n++;
+    if (intentos.n >= 5) intentos.hasta = Date.now() + 15 * 60 * 1000;
+    guardar(k, intentos);
+    aviso(intentos.n >= 5 ? "Superaste los 5 intentos. Espera 15 minutos." : `Correo o contraseña incorrectos. Te quedan ${5 - intentos.n} intentos.`);
+  }
+}
+
+/* Mensajes claros cuando falta información */
+fa.noValidate = true;
+fa.onsubmit = async e => {
+  e.preventDefault();
+  const falta = [...fa.querySelectorAll("input:enabled")].find(i => !i.checkValidity());
+  if (falta) {
+    falta.focus();
+    return aviso(falta.name === "terminos" ? "Debes aceptar los términos y condiciones."
+      : falta.name === "privacidad" ? "Debes aceptar la política de privacidad."
+      : "Revisa este campo: " + falta.closest("label").textContent.trim() + ".");
+  }
+  const d = Object.fromEntries(new FormData(fa));
+  if (d.clave2 !== undefined && d.clave !== d.clave2) return aviso("Las contraseñas no coinciden.");
+  if (!F) return aviso(SIN_SERVICIO);
+  $("enviar").disabled = true;
+  try {
+    if (modo === "registro") await registrar(d);
+    else if (modo === "login") await entrar(d);
+    else if (modo === "recuperar") {
+      try { await F.sendPasswordResetEmail(auth, d.email); }
+      catch (err) { if (err.code !== "auth/user-not-found") throw err; }
+      aviso("Si la cuenta existe, te llegará un enlace para cambiar la contraseña.");
+    } else {
+      await F.confirmPasswordReset(auth, codigo, d.clave);
+      accion = null;
+      history.replaceState(null, "", location.pathname + "#acceso");
+      cambiarModo("login");
+      aviso("Contraseña cambiada. Ya puedes iniciar sesión.");
+      mostrarPagina();
+    }
+  } catch (err) { console.error(err); aviso(textoError(err)); }
+  finally { $("enviar").disabled = false; }
+};
+
+/* ===== Perfil: compartido con jougIA en perfiles/{uid} ===== */
+async function asegurarPerfil(user) {
+  const ref = F.doc(db, "perfiles", user.uid);
+  const actual = await F.getDoc(ref);
+  let apodo = actual.exists() ? actual.data().usuario : user.displayName;
+  let pregunta = "Elige tu apodo (3 a 20: letras sin tildes, números, punto o guion bajo)";
+  let libre = null;
+  while (true) {
+    apodo ||= prompt(pregunta);
+    if (apodo === null) return null;
+    apodo = apodo.trim().toLowerCase();
+    if (APODO.test(apodo) && (libre = await apodoDisponible(apodo, user.uid))) break;
+    pregunta = "Ese apodo no es válido o ya está en uso. Prueba otro";
+    apodo = "";
+  }
+  /* Crea el apodo, o quita el correo que guardaba la versión anterior */
+  if (!libre.datos || libre.datos.email) await F.setDoc(libre.ref, { uid: user.uid });
+  if (user.displayName !== apodo) await F.updateProfile(user, { displayName: apodo });
+  if (actual.exists()) return actual.data();
+  const nuevo = { usuario: apodo, nombre: (leer("auren-nombre-" + user.uid, "") || apodo).slice(0, 40), foto: "" };
+  await F.setDoc(ref, nuevo);
+  try { localStorage.removeItem("auren-nombre-" + user.uid); } catch {}
+  return nuevo;
+}
+
+const registrosDe = uid => F.collection(db, "perfiles", uid, "registros");
+async function cargarPerfil() {
+  ["pNombre", "pApodo", "pAviso"].forEach(i => $(i).textContent = "");
+  ["pLogros", "pActividades"].forEach(i => $(i).replaceChildren());
+  $("pInfo").value = ""; $("pNombreEditar").value = "";
+  if (!usuario || !perfil) return;
+  const id = usuario.uid;
+  $("pNombre").textContent = perfil.nombre;
+  $("pApodo").textContent = "@" + perfil.usuario;
+  $("pNombreEditar").value = perfil.nombre;
+  $("pInfo").value = perfil.historia || "";
+  try {
+    const r = await F.getDocs(F.query(registrosDe(id), F.orderBy("creado", "desc")));
+    if (usuario?.uid !== id) return;
+    [["logro", "pLogros"], ["actividad", "pActividades"]].forEach(([tipo, caja]) => {
+      const filas = r.docs.filter(x => x.data().tipo === tipo).map(x => {
+        const c = crear("div", "", "bloque");
+        c.append(crear("p", x.data().texto), botonBorrar(async () => {
+          try { await F.deleteDoc(x.ref); await cargarPerfil(); }
+          catch { $("pAviso").textContent = "No se pudo eliminar."; }
+        }));
+        return c;
+      });
+      $(caja).replaceChildren(...(filas.length ? filas : [crear("p", "Aún no has añadido nada.")]));
+    });
+  } catch (e) { console.error(e); $("pAviso").textContent = "No se pudieron cargar tus logros. " + textoError(e); }
+}
+async function guardarRegistro(tipo, texto) {
+  if (!usuario) return false;
+  try {
+    await F.addDoc(registrosDe(usuario.uid), { tipo, texto, creado: F.serverTimestamp() });
+    await cargarPerfil();
+    return true;
+  } catch (e) { console.error(e); $("pAviso").textContent = "No se pudo guardar."; return false; }
+}
+$("formInfo").onsubmit = async e => {
+  e.preventDefault();
+  if (!usuario || !perfil) return;
+  const cambios = { nombre: $("pNombreEditar").value.trim() || perfil.usuario, historia: $("pInfo").value.trim() };
+  try {
+    await F.updateDoc(F.doc(db, "perfiles", usuario.uid), cambios);
+    Object.assign(perfil, cambios);
+    $("pNombre").textContent = perfil.nombre;
+    $("pAviso").textContent = "Guardado.";
+  } catch (err) { console.error(err); $("pAviso").textContent = "No se pudo guardar."; }
+};
+$("formRegistro").onsubmit = async e => {
+  e.preventDefault();
+  if (await guardarRegistro($("rTipo").value, $("rTexto").value)) $("rTexto").value = "";
+};
+$("cambiarClave").onclick = async () => {
+  try { await F.sendPasswordResetEmail(auth, usuario.email); $("pAviso").textContent = "Te enviamos un enlace a " + usuario.email + " para cambiarla."; }
+  catch (e) { $("pAviso").textContent = textoError(e); }
+};
+$("salir").onclick = () => { location.hash = "acceso"; F.signOut(auth); };
+
+/* ===== Chat grupal: colección "mensajes", protegida por las reglas ===== */
+let dejarDeEscuchar = null;
+function pintarMensaje(id, m) {
+  const p = crear("p", "");
+  let boton;
+  if (m.de === usuario?.uid) boton = botonBorrar(async () => {
+    try { await F.deleteDoc(F.doc(db, "mensajes", id)); }
+    catch { $("chatAviso").textContent = "No se pudo eliminar."; }
+  });
+  else {
+    boton = crear("button", "Denunciar", "enlace");
+    boton.type = "button";
+    boton.onclick = async () => {
+      try {
+        await F.setDoc(F.doc(db, "reportes", id + "_" + usuario.uid), { mensaje: id, de: usuario.uid });
+        $("chatAviso").textContent = "Gracias. Revisaremos ese mensaje.";
+      } catch (e) {
+        $("chatAviso").textContent = e.code === "permission-denied" ? "Ya habías denunciado este mensaje o no se pudo enviar." : "No se pudo denunciar.";
+      }
+    };
+  }
+  p.append(crear("strong", m.usuario), m.texto, " ", boton);
+  return p;
+}
+function iniciarChat() {
+  dejarDeEscuchar?.(); dejarDeEscuchar = null;
+  $("mensajes").replaceChildren(); $("chatAviso").textContent = ""; $("mensaje").value = "";
+  $("chatCerrado").hidden = !!usuario;
+  $("chatAbierto").hidden = !usuario;
+  if (!usuario) return;
+  dejarDeEscuchar = F.onSnapshot(F.query(F.collection(db, "mensajes"), F.orderBy("fecha"), F.limitToLast(100)), s => {
+    $("mensajes").replaceChildren(...s.docs.map(d => pintarMensaje(d.id, d.data())));
+    $("mensajes").scrollTop = $("mensajes").scrollHeight;
+  }, e => { console.error(e); $("chatAviso").textContent = "No se pudo cargar el chat."; });
+}
+$("formChat").onsubmit = async e => {
+  e.preventDefault();
+  const texto = $("mensaje").value.trim();
+  if (!texto || !usuario || !perfil) return;
+  $("mensaje").value = ""; $("chatAviso").textContent = "";
+  try { await F.addDoc(F.collection(db, "mensajes"), { de: usuario.uid, usuario: perfil.usuario, texto, fecha: F.serverTimestamp() }); }
+  catch (err) { console.error(err); $("mensaje").value = texto; $("chatAviso").textContent = "No se pudo enviar. Inténtalo de nuevo."; }
+};
+
+/* ===== Descargas: pega aquí los enlaces cuando tengas los instaladores ===== */
+const DESCARGAS = {
+  windows: "",       // ej. "descargas/jougIA.exe"
+  android: "",       // ej. "descargas/jougIA.apk"
+  web: "jougia/"     // jougIA en el navegador (instalable)
+};
+document.querySelectorAll("[data-descarga]").forEach(a => {
+  const url = DESCARGAS[a.dataset.descarga];
+  if (url) a.href = url;
+  else { a.textContent = "Próximamente"; a.setAttribute("aria-disabled", "true"); }
+});
+
+cambiarModo("login");
+document.documentElement.classList.add("js");
+function ajustarModo() {
+  if (location.hash === "#registro" && !usuario) cambiarModo("registro");
+  else if (location.hash === "#acceso" && modo === "registro") cambiarModo("login");
+}
+window.addEventListener("hashchange", () => { ajustarModo(); mostrarPagina(); });
+if (accion && codigo) history.replaceState(null, "", location.pathname + location.search + "#acceso");
+ajustarModo();
+mostrarPagina();
+
+(async () => {
+  try {
+    const [a, b, c] = await Promise.all(["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(x => import(SDK + x)));
+    F = { ...a, ...b, ...c };
+    const app = F.initializeApp(FIREBASE);
+    auth = F.getAuth(app); db = F.getFirestore(app);
+    auth.languageCode = "es";
+  } catch (e) { console.error(e); F = null; return aviso(SIN_SERVICIO); }
+
+  F.onAuthStateChanged(auth, async user => {
+    const nuevo = user && user.emailVerified && accion !== "resetPassword" ? user : null;
+    if (nuevo?.uid === usuario?.uid) return;
+    usuario = nuevo; perfil = null;
+    $("navCuenta").textContent = usuario ? "Mi perfil" : "Iniciar sesión";
+    cargarPerfil(); iniciarChat(); mostrarPagina();
+    if (!nuevo) return;
+    try {
+      await nuevo.getIdToken(true); // token al día tras confirmar el correo
+      const p = await asegurarPerfil(nuevo);
+      if (usuario?.uid !== nuevo.uid) return;
+      perfil = p;
+      if (!p) $("pAviso").textContent = "Recarga la página para elegir tu apodo.";
+      else cargarPerfil();
+    } catch (e) { console.error(e); $("pAviso").textContent = "No se pudo cargar tu perfil. " + textoError(e); }
+  });
+
+  try {
+    if (accion === "verifyEmail" && codigo) {
+      await F.applyActionCode(auth, codigo);
+      history.replaceState(null, "", location.pathname + "#acceso");
+      accion = null; aviso("Correo confirmado. Ya puedes iniciar sesión.");
+    } else if (accion === "resetPassword" && codigo) {
+      const correo = await F.verifyPasswordResetCode(auth, codigo);
+      cambiarModo("nueva"); mostrarPagina();
+      aviso("Identidad confirmada para " + correo + ". Escribe tu nueva contraseña.");
+    }
+  } catch (e) { accion = null; aviso(textoError(e)); }
+})();
+</script>
+</body>
+</html>
