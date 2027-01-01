@@ -686,7 +686,7 @@ document.querySelectorAll("[data-ir]").forEach(a=>a.onclick=e=>{e.preventDefault
 // jougIA social: perfiles, seguidores, amigos y mensajes privados
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, limitToLast, onSnapshot, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, limitToLast, onSnapshot, serverTimestamp, getCountFromServer, documentId, startAfter, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const app = initializeApp({apiKey:"AIzaSyBtcyIHP71qKS_DLq4vW023NyvWzQ68VVA",authDomain:"jougia.firebaseapp.com",projectId:"jougia",storageBucket:"jougia.firebasestorage.app",messagingSenderId:"145114156378",appId:"1:145114156378:web:ab00b134187e2555573763"});
 const auth = getAuth(app), db = getFirestore(app);
@@ -723,6 +723,18 @@ function pantalla(boton, html) {
   const v = $("#vista"); v.classList.remove("con-bot"); v.innerHTML = html; v.scrollTop = 0;
 }
 
+// Carga todas las páginas en orden estable para ambas búsquedas.
+async function buscarPerfiles() {
+  const perfiles = [];
+  let ultimo;
+  while (true) {
+    const pagina = await getDocs(query(collection(db, "perfiles"), orderBy(documentId()), ...(ultimo ? [startAfter(ultimo)] : []), limit(300)));
+    perfiles.push(...pagina.docs);
+    if (pagina.size < 300) return perfiles;
+    ultimo = pagina.docs[pagina.docs.length - 1];
+  }
+}
+
 // Amistad
 const amistad = uid => amistades.find(a => a.miembros.includes(uid));
 const pedir = uid => setDoc(doc(db, "amistades", par(yo, uid)), { miembros: [yo, uid].sort(), de: yo, estado: "pendiente" });
@@ -732,7 +744,7 @@ const quitar = uid => deleteDoc(doc(db, "amistades", par(yo, uid)));
 async function personas() {
   pantalla("Personas", `<div class="pag"><h1>Comunidad</h1><input id="s-buscar" placeholder="Buscar por nombre o usuario" style="width:100%"><div id="s-res"></div><h2>Solicitudes recibidas</h2><div id="s-rec"></div><h2>Enviadas</h2><div id="s-env"></div><h2>Mis amigos</h2><div id="s-ami"></div></div>`);
   const caja = $("#s-buscar");
-  const todos = (await getDocs(query(collection(db, "perfiles"), limit(300)))).docs.filter(d => d.id !== yo);
+  const todos = (await buscarPerfiles()).filter(d => d.id !== yo);
   if (!caja.isConnected) return;
   todos.forEach(d => cache[d.id] = d.data());
   caja.oninput = () => {
@@ -774,9 +786,10 @@ async function verPerfil(uid) {
   ${CAMPOS.map(([k, t]) => p[k] ? `<h3>${k === "bio" ? "" : t}</h3><p class="s-texto">${esc(p[k])}</p>` : "").join("")}
   <div class="s-acciones">${uid === yo ? `<button class="enviar" id="s-editar">Editar perfil</button>` : `<button class="enviar" id="s-seguir">${siguiendo ? "Dejar de seguir" : "Seguir"}</button><button class="s-btn" id="s-amigo">${textoAmigo}</button>${a?.estado === "pendiente" && a.de !== yo ? `<button class="s-btn" id="s-rechazar">Rechazar solicitud</button>` : ""}<button class="s-btn" id="s-msg">Enviar mensaje</button>`}</div></div>`);
   click($("#s-editar"), editar);
-  click($("#s-seguir"), async () => { siguiendo ? await deleteDoc(ref) : await setDoc(ref, { de: yo, a: uid }); await verPerfil(uid); });
-  click($("#s-amigo"), async () => { !a ? await pedir(uid) : a.estado === "pendiente" && a.de !== yo ? await aceptar(uid) : await quitar(uid); await verPerfil(uid); });
-  click($("#s-rechazar"), async () => { await quitar(uid); await verPerfil(uid); });
+  const vezPerfil = vez;
+  click($("#s-seguir"), async () => { siguiendo ? await deleteDoc(ref) : await setDoc(ref, { de: yo, a: uid }); if (vezPerfil === vez) await verPerfil(uid); });
+  click($("#s-amigo"), async () => { !a ? await pedir(uid) : a.estado === "pendiente" && a.de !== yo ? await aceptar(uid) : await quitar(uid); if (vezPerfil === vez) await verPerfil(uid); });
+  click($("#s-rechazar"), async () => { await quitar(uid); if (vezPerfil === vez) await verPerfil(uid); });
   click($("#s-msg"), () => mensajes(uid));
 }
 
@@ -790,7 +803,9 @@ async function reducir(archivo) {
 }
 
 async function editar() {
+  const miVez = vez;
   const p = await perfil(yo, true);
+  if (miVez !== vez) return;
   let foto = p.foto || "";
   pantalla("", `<div class="pag s-perfil"><h1>Editar perfil</h1><p>Usuario: @${esc(p.usuario)}</p><div id="s-foto">${avatar(p, "s-grande")}</div>
   <label>Cambiar foto<br><input type="file" id="s-file" accept="image/*"></label>
@@ -798,10 +813,12 @@ async function editar() {
   ${CAMPOS.map(([k, t, n]) => `<label>${t}<textarea id="s-${k}" maxlength="${n}" rows="3">${esc(p[k])}</textarea></label>`).join("")}
   <button class="enviar" id="s-guardar">Guardar cambios</button></div>`);
   $("#s-file").onchange = e => e.target.files[0] && reducir(e.target.files[0]).then(f => { foto = f; $("#s-foto").innerHTML = avatar({ foto }, "s-grande"); }).catch(() => aviso("No se pudo leer la imagen. Prueba con JPG o PNG."));
+  const vezEdicion = vez;
   click($("#s-guardar"), async () => {
     const datos = { usuario: p.usuario, nombre: $("#s-nombre").value.trim() || p.usuario, foto };
     CAMPOS.forEach(([k]) => datos[k] = $("#s-" + k).value.trim());
     await setDoc(doc(db, "perfiles", yo), datos);
+    if (vezEdicion !== vez) return;
     aviso("Perfil guardado"); await verPerfil(yo);
   });
 }
@@ -815,9 +832,9 @@ function buscador() {
     const q = texto();
     if (!q) { res.innerHTML = ""; return; }
     try {
-      todos ||= getDocs(query(collection(db, "perfiles"), limit(300)));
-      const docs = (await todos).docs;
-      if (texto() !== q) return;
+      todos ||= buscarPerfiles();
+      const docs = await todos;
+      if (!caja.isConnected || texto() !== q) return;
       res.innerHTML = docs.filter(d => d.id !== yo && (d.data().usuario + " " + d.data().nombre).toLowerCase().includes(q))
         .map(d => `<button class="s-quien s-fila" data-uid="${esc(d.id)}">${avatar(d.data())}<span><b>${esc(d.data().nombre)}</b><br><small>@${esc(d.data().usuario)}</small></span></button>`).join("") || "<small>Sin resultados.</small>";
       res.querySelectorAll("[data-uid]").forEach(b => click(b, () => mensajes(b.dataset.uid)));
@@ -835,7 +852,7 @@ async function mensajes(con) {
     const chats = s.docs.map(d => d.data()).sort((a, b) => (b.fecha?.seconds ?? 9e12) - (a.fecha?.seconds ?? 9e12));
     const filas = await Promise.all(chats.map(async c => { const u = c.miembros.find(m => m !== yo), p = await perfil(u);
       return `<button class="s-quien s-fila" data-chat="${esc(u)}">${avatar(p)}<span><b>${esc(p.nombre)}</b><br><small>${esc(c.ultimo)}</small></span></button>`; }));
-    if (n !== turno || !$("#s-lista")) return;
+    if (n !== turno || miVez !== vez || !$("#s-lista")) return;
     $("#s-lista").innerHTML = filas.join("") || "<small>Aún no tienes conversaciones.</small>";
     document.querySelectorAll("[data-chat]").forEach(b => click(b, () => mensajes(b.dataset.chat)));
   }, fallo));
@@ -855,9 +872,11 @@ async function mensajes(con) {
     if (!texto) return;
     caja.value = "";
     try {
-      await setDoc(doc(db, "chats", id), { miembros: [yo, con].sort(), ultimo: texto.slice(0, 60), fecha: serverTimestamp() });
-      await addDoc(col, { de: yo, texto, fecha: serverTimestamp() });
-    } catch (err) { caja.value = texto; fallo(err); }
+      const lote = writeBatch(db);
+      lote.set(doc(db, "chats", id), { miembros: [yo, con].sort(), ultimo: texto.slice(0, 60), fecha: serverTimestamp() });
+      lote.set(doc(col), { de: yo, texto, fecha: serverTimestamp() });
+      await lote.commit();
+    } catch (err) { if (!caja.value) caja.value = texto; fallo(err); }
   };
 }
 
@@ -899,7 +918,7 @@ async function asegurarUsuario(user) {
       if (snap && !snap.exists()) await setDoc(ref, { uid: user.uid });
       if (snap && (!snap.exists() || snap.data().uid === user.uid)) {
         await updateProfile(user, { displayName: nombre });
-        localStorage.setItem("nombre", JSON.stringify(nombre));
+        try { localStorage.setItem("nombre", JSON.stringify(nombre)); } catch {}
         return nombre;
       }
     }
@@ -1187,7 +1206,7 @@ if (per) new MutationObserver(() => per.classList.toggle("pendiente", /\(\d/.tes
 <!-- FIN MENÚ LATERAL -->
 <!-- MÓVIL jougIA: rediseño y deslizar. Para deshacerlo del todo, vuelve a tu copia anterior (también cambió mensajes()). -->
 <style>
-.s-top{display:none}.guia h2 button{padding:0}
+.s-top{display:block}.guia h2 button{padding:0}
 @media(min-width:701px){.guia h2 button{cursor:default}}
 @media(max-width:700px){
 button,a,summary,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -1655,7 +1674,7 @@ header .lema{display:none!important}
 .form{flex:none!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;padding:12px!important;background:var(--jg-card)!important;border-top:1px solid var(--jg-line)!important}.form input{min-width:0!important;font-size:16px!important;background:var(--jg-bg)!important;color:var(--jg-ink)!important}
 .lec,.op,input,textarea,select{border-radius:12px!important;border-color:var(--jg-line)!important}.lec,.op{background:var(--jg-card);color:var(--jg-ink)}
 #historias-page{padding:26px clamp(20px,3.6vw,52px)!important}#historias-page .feed{max-width:1160px!important;margin:auto!important}#historias-page .historias{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important;gap:14px!important;margin-top:15px!important}
-#historias-page .h{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important;padding:15px!important;min-width:0!important}
+#historias-page .h{display:flex;flex-direction:column!important;align-items:flex-start!important;gap:8px!important;padding:15px!important;min-width:0!important}
 .jg-story-art{width:100%;height:85px;border-radius:12px;overflow:hidden;background:#dcebd8;display:block}.jg-story-art svg{width:100%;height:100%;display:block}
 #historias-page .h h3{font-size:19px!important;margin:0!important}#historias-page .h summary{min-height:35px!important;padding:6px 0!important}#historias-page .h .av{display:none!important}
 .jg-story-author{display:flex;align-items:center;gap:9px;width:100%}.jg-story-author .av{display:grid!important;width:36px!important;height:36px!important;border-radius:50%!important;background:#c5e3d2!important;color:#235344!important;flex:none}
@@ -2108,7 +2127,7 @@ const esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const CREADOR="jougi"; // tu nombre de usuario: recibe la etiqueta "Creador"
 const IDEAS=["Explícame qué es un prompt con un ejemplo.","Dame 5 ideas para aplicar IA en marketing.","¿Cómo verifico una respuesta de la IA?"];
 const fotos={};
-let F,db,auth,parar,cita=null,docs=[],idCreador,idea=0;
+let F,db,auth,parar,cita=null,docs=[],idCreador,idea=0,versionCita=0;
 const salir=()=>{parar?.();parar=null};
 const aviso=t=>{const c=$("#jc-msgs");if(c)c.innerHTML=`<p>${t}</p>`};
 const fallo=e=>{console.error(e);aviso(e.code==="permission-denied"?"Falta publicar la regla del chat general en Firebase.":"No se pudo conectar con el chat. Revisa tu internet.")};
@@ -2119,7 +2138,7 @@ function pintar(){
  c.innerHTML=docs.map((m,i)=>{const nuevo=docs[i-1]?.de!==m.de;return `<div class="jc-msg">${nuevo?av(m):'<span class="jc-av jc-hueco"></span>'}<div class="jc-b">${nuevo?`<strong>${esc(m.nombre)}${m.de===idCreador?"<i>▲ Creador</i>":""}</strong>`:""}${m.cita?`<span class="jc-q"><b>${esc(m.cita.nombre)}</b><br>${esc(m.cita.texto)}</span>`:""}${esc(m.texto)}<small>${m.fecha?m.fecha.toDate().toLocaleTimeString("es-PE",{hour:"numeric",minute:"2-digit"}):"Enviando…"}<button type="button" data-i="${i}" aria-label="Responder">↩</button></small></div></div>`}).join("")||"<p>Aún no hay mensajes. Sé el primero en presentarte.</p>";
  if(abajo)c.scrollTop=c.scrollHeight;
 }
-const citar=m=>{cita=m?{nombre:m.nombre,texto:m.texto.slice(0,120)}:null;const q=$(".jc-cita");q.hidden=!cita;q.innerHTML=cita?`Respondiendo a <b>${esc(cita.nombre)}</b>: ${esc(cita.texto)} <button type="button">✕</button>`:""};
+const citar=m=>{versionCita++;cita=m?{nombre:m.nombre,texto:m.texto.slice(0,120)}:null;const q=$(".jc-cita");q.hidden=!cita;q.innerHTML=cita?`Respondiendo a <b>${esc(cita.nombre)}</b>: ${esc(cita.texto)} <button type="button">✕</button>`:""};
 function chat(){
  salir();cita=null;
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===btn));
@@ -2128,7 +2147,7 @@ function chat(){
  const movil=matchMedia("(max-width:800px)").matches,pills=[...document.querySelectorAll(".jd-top .jd-pill")].slice(0,2).map(p=>`<span class="jd-pill jc-m jc-pill">${p.textContent}</span>`).join("");
  v.innerHTML=`<div class="jc ${movil?"off":""}"><div class="jc-top"><button class="jc-m" id="jc-ham" aria-label="Menú">☰</button><div><b>CHAT</b><small>Chat general · Toda la comunidad</small></div>${pills}<button class="jc-m" id="jc-yo" aria-label="Mi perfil">👤</button><button id="jc-ver" aria-expanded="${!movil}">Info ▾</button></div>
  <div class="jc-body"><section class="jc-sala"><div id="jc-msgs" aria-live="polite"><p>Cargando…</p></div><div class="jc-cita" hidden></div><form class="jc-form"><button type="button" id="jc-mas" aria-label="Insertar un prompt de ejemplo">+</button><input id="jc-texto" maxlength="500" placeholder="Escribe algo…" aria-label="Mensaje" autocomplete="off"><button class="jc-send" aria-label="Enviar">➤</button></form></section>
- <aside class="jc-info"><b>INFO & NORMAS</b><details open><summary>Información</summary><p><b>Chat General</b><br>Canal único para conversar sobre IA, plantear dudas y aprender en grupo.</p></details><details open><summary>Convivencia</summary><ul><li>Sé constructivo y respetuoso</li><li>Comparte ideas y recursos</li><li>Evita el spam y lo fuera de tema</li><li>No publiques datos personales</li></ul></details><details open><summary>Actividad</summary><ul><li>Mensajes hoy: <b id="jc-hoy">…</b></li><li>Temas: prompts, proyectos, dudas de IA</li></ul></details></aside></div></div>`;
+ <aside class="jc-info"><b>INFO & NORMAS</b><details open><summary>Información</summary><p><b>Chat General</b><br>Canal único para conversar sobre IA, plantear dudas y aprender en grupo.</p></details><details open><summary>Convivencia</summary><ul><li>Sé constructivo y respetuoso</li><li>Comparte ideas y recursos</li><li>Evita el spam y lo fuera de tema</li><li>No publiques datos personales</li></ul></details><details open><summary>Actividad</summary><ul><li>Mensajes hoy al abrir el chat: <b id="jc-hoy">…</b></li><li>Temas: prompts, proyectos, dudas de IA</li></ul></details></aside></div></div>`;
  $("#jc-ver").onclick=e=>e.currentTarget.setAttribute("aria-expanded",!$(".jc").classList.toggle("off"));
  $("#jc-ham").onclick=()=>$("#jd-menu").showModal();
  $("#jc-yo").onclick=()=>$("#s-miperfil")?.click();
@@ -2142,10 +2161,18 @@ function chat(){
   const q=cita,m={de:u.uid,nombre:String(window.usuarioJougia||u.displayName||"usuario").slice(0,40),texto,fecha:F.serverTimestamp()};
   if(q)m.cita=q;
   i.value="";citar();
+  const versionEnvio=versionCita;
   try{
    await F.addDoc(F.collection(db,"general"),m);
+  }catch(err){
+   if(!i.isConnected)return;
+   if(!i.value)i.value=texto;
+   if(q&&versionCita===versionEnvio)citar(q);
+   fallo(err);return;
+  }
+  try{
    const l=JSON.parse(localStorage.getItem("mensajes")||"[]");l.push({canal:"general"});localStorage.setItem("mensajes",JSON.stringify(l.slice(-200)));
-  }catch(err){i.value=texto;fallo(err)}
+  }catch{}
  };
  escuchar();
 }
